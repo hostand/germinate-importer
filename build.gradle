@@ -11,9 +11,14 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
 }
 
+// COUSIN: Maven Central first (the geomatys repository went offline: its 503 stopped the build instead of trying the
+// next one); geomatys last, only for what the others do not have
 repositories {
-    maven {
-        url = 'https://nexus.geomatys.com/repository/geotoolkit/'
+    mavenCentral {
+        // Maven Central has the pom of jai_core but not its jar: taken from OSGeo
+        content {
+            excludeModule 'javax.media', 'jai_core'
+        }
     }
     maven {
         url = 'https://repo.osgeo.org/repository/release/'
@@ -21,7 +26,9 @@ repositories {
     maven {
         url = 'https://maven.scijava.org/content/repositories/public/'
     }
-    mavenCentral()
+    maven {
+        url = 'https://nexus.geomatys.com/repository/geotoolkit/'
+    }
 }
 
 dependencies {
