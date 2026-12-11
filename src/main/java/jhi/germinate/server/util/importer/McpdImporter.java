@@ -50,6 +50,8 @@ public class McpdImporter extends AbstractExcelImporter
 	private final Set<String>                       foundAccenumb   = new HashSet<>();
 	private final Set<Integer>                      newGermplasm    = new HashSet<>();
 	private final List<Integer>                     attributeIds    = new ArrayList<>();
+	/** COUSIN: the ADDITIONAL_ATTRIBUTES headers, by column (a MCPD descriptor of CousinColumns goes to its column) */
+	private final List<String>                      attributeNames  = new ArrayList<>();
 	private final Map<String, Integer>              gidToId         = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, Integer>              countryCodeToId = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, Integer>              attributeToId   = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -537,6 +539,8 @@ public class McpdImporter extends AbstractExcelImporter
 
 		String accenumb = getCellValue(r.getCell(0));
 		Integer germplasmId = accenumbToId.get(accenumb);
+		// COUSIN: when the germplasm was edited (LASTUPDATE is set here, not taken from the sheet)
+		CousinColumns.touchLastUpdate(context, germplasmId);
 
 		r.stream().skip(1).forEachOrdered(c -> {
 			String value = getCellValue(c);
@@ -544,6 +548,12 @@ public class McpdImporter extends AbstractExcelImporter
 			if (!StringUtils.isEmpty(value))
 			{
 				Integer attributeId = attributeIds.get(c.getColumnIndex() - 1);
+
+				if (attributeId == null)
+				{
+					CousinColumns.write(context, germplasmId, Collections.singletonMap(attributeNames.get(c.getColumnIndex() - 1).trim().toUpperCase(Locale.ROOT), value), null);
+					return;
+				}
 
 				AttributedataRecord data = context.selectFrom(ATTRIBUTEDATA).where(ATTRIBUTEDATA.ATTRIBUTE_ID.eq(attributeId)).and(ATTRIBUTEDATA.FOREIGN_ID.eq(germplasmId)).fetchAny();
 
@@ -587,6 +597,12 @@ public class McpdImporter extends AbstractExcelImporter
 				// Get the attribute id
 				Integer attributeId = attributeIds.get(c.getColumnIndex() - 1);
 
+				if (attributeId == null)
+				{
+					CousinColumns.write(context, germplasmId, Collections.singletonMap(attributeNames.get(c.getColumnIndex() - 1).trim().toUpperCase(Locale.ROOT), value), null);
+					return;
+				}
+
 				// Check if the data exists
 				if (!existingData.contains(attributeId + "|" + value))
 				{
@@ -612,6 +628,16 @@ public class McpdImporter extends AbstractExcelImporter
 
 		r.stream().skip(1).forEachOrdered(c -> {
 			String name = getCellValue(c);
+			attributeNames.add(name);
+
+			// COUSIN: a MCPD descriptor (NICODE, POPSRC, ...) goes to its column, it isn't an attribute
+			// LASTUPDATE: set by the import itself, never from the sheet
+			if (name != null && (CousinColumns.NAMES.contains(name.trim().toUpperCase(Locale.ROOT)) || name.trim().equalsIgnoreCase(CousinColumns.LAST_UPDATE)))
+			{
+				attributeIds.add(null);
+				return;
+			}
+
 			Integer id = attributeToId.get(name);
 
 			if (id == null)
@@ -772,6 +798,16 @@ public class McpdImporter extends AbstractExcelImporter
 				getOrCreateGermplasmInstitution(context, insert.germinatebase, insert.dupliInst.get(i), GermplasminstitutionsType.duplicate);
 			}
 		}
+
+		// COUSIN: conservation and the EURISCO / in-situ descriptors
+		Map<String, String> extra = new LinkedHashMap<>();
+		for (String name : CousinColumns.NAMES)
+			extra.put(name, getCellValue(r, columnNameToIndex, name));
+		CousinColumns.write(context, insert.germinatebase.getId(), extra, getCellValue(r, columnNameToIndex, McpdField.STORAGE.name()));
+
+		// COUSIN: an update: when the germplasm was edited
+		if (isUpdate)
+			CousinColumns.touchLastUpdate(context, insert.germinatebase.getId());
 	}
 
 	private UpdatableRecord writeUpdate(UpdatableRecord existing, UpdatableRecord newStuff, Field<?> idColumn)
