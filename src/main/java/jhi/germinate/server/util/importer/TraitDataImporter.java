@@ -500,8 +500,8 @@ public class TraitDataImporter extends DatasheetImporter
 		if (StringUtils.isEmpty(name))
 			addImportResult(ImportStatus.GENERIC_MISSING_REQUIRED_VALUE, r.getRowNum(), "Name: " + name);
 
-		if (!StringUtils.isEmpty(shortName) && shortName.length() > 10)
-			addImportResult(ImportStatus.GENERIC_VALUE_TOO_LONG, r.getRowNum(), "Short name: " + shortName + " exceeds 10 characters.");
+		if (!StringUtils.isEmpty(shortName) && shortName.length() > 23) // COUSIN: phenotypes.short_name 23 (20 typed + _OD)
+			addImportResult(ImportStatus.GENERIC_VALUE_TOO_LONG, r.getRowNum(), "Short name: " + shortName + " exceeds 23 characters.");
 
 		if (!StringUtils.isEmpty(name) && name.length() > 255)
 			addImportResult(ImportStatus.GENERIC_VALUE_TOO_LONG, r.getRowNum(), "Name: " + name + " exceeds 255 characters.");

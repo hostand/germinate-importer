@@ -228,8 +228,8 @@ public class ClimateDataImporter extends DatasheetImporter
 		if (StringUtils.isEmpty(name))
 			addImportResult(ImportStatus.GENERIC_MISSING_REQUIRED_VALUE, r.getRowNum(), "Name: " + name);
 
-		if (!StringUtils.isEmpty(shortName) && shortName.length() > 10)
-			addImportResult(ImportStatus.GENERIC_VALUE_TOO_LONG, r.getRowNum(), "Short name: " + shortName + " exceeds 10 characters.");
+		if (!StringUtils.isEmpty(shortName) && shortName.length() > 20) // COUSIN: climates.short_name 20
+			addImportResult(ImportStatus.GENERIC_VALUE_TOO_LONG, r.getRowNum(), "Short name: " + shortName + " exceeds 20 characters.");
 
 		if (!StringUtils.isEmpty(name) && name.length() > 255)
 			addImportResult(ImportStatus.GENERIC_VALUE_TOO_LONG, r.getRowNum(), "Name: " + name + " exceeds 255 characters.");
@@ -555,6 +555,16 @@ public class ClimateDataImporter extends DatasheetImporter
 
 					if (value == null)
 						continue;
+
+					// COUSIN: a date climate keeps YYYY-MM-DD, as the date traits do; a date cell of Excel would otherwise be stored as its serial number
+					Climates definition = climateDefinitions.get(name);
+					if (definition != null && definition.getDatatype() == ClimatesDatatype.date)
+					{
+						java.util.Date dateValue = getCellValueDate(dataRow, c);
+
+						if (dateValue != null)
+							value = SDF_FULL_DASH.format(dateValue);
+					}
 
 					ClimatedataRecord record = context.newRecord(CLIMATEDATA);
 					record.setLocationId(locationId);

@@ -204,7 +204,7 @@ public class McpdImporter extends AbstractExcelImporter
 	{
 		try
 		{
-			String entityParentAccenumb = getCellValue(r, columnNameToIndex, "Entity parent ACCENUMB");
+			String entityParentAccenumb = getCellValue(r, columnNameToIndex.get("Entity parent ACCENUMB"));
 			if (!StringUtils.isEmpty(entityParentAccenumb))
 			{
 				if (!gidToId.containsKey(entityParentAccenumb) && !foundAccenumb.contains(entityParentAccenumb))
@@ -394,7 +394,7 @@ public class McpdImporter extends AbstractExcelImporter
 		try
 		{
 			// Check entity type
-			String entityType = getCellValue(r, columnNameToIndex, "Entity type");
+			String entityType = getCellValue(r, columnNameToIndex.get("Entity type"));
 			if (!StringUtils.isEmpty(entityType))
 			{
 				if (!entityTypeToId.containsKey(entityType))
@@ -454,7 +454,7 @@ public class McpdImporter extends AbstractExcelImporter
 				try
 				{
 					// Import the sheet
-					s.openStream().skip(1).filter(r -> getCellValue(r, columnNameToIndex, "Entity parent ACCENUMB") != null).forEachOrdered(r -> setEntityParent(context, r));
+					s.openStream().skip(1).filter(r -> getCellValue(r, columnNameToIndex.get("Entity parent ACCENUMB")) != null).forEachOrdered(r -> setEntityParent(context, r));
 				}
 				catch (IOException e)
 				{
@@ -505,7 +505,7 @@ public class McpdImporter extends AbstractExcelImporter
 				try
 				{
 					// Import the sheet
-					s.openStream().skip(1).filter(r -> getCellValue(r, columnNameToIndex, "Entity parent ACCENUMB") != null).forEachOrdered(r -> setEntityParent(context, r));
+					s.openStream().skip(1).filter(r -> getCellValue(r, columnNameToIndex.get("Entity parent ACCENUMB")) != null).forEachOrdered(r -> setEntityParent(context, r));
 				}
 				catch (IOException e)
 				{
@@ -658,7 +658,7 @@ public class McpdImporter extends AbstractExcelImporter
 
 	private void setEntityParent(DSLContext context, Row r)
 	{
-		Integer parentId = accenumbToId.get(getCellValue(r, columnNameToIndex, "Entity parent ACCENUMB"));
+		Integer parentId = accenumbToId.get(getCellValue(r, columnNameToIndex.get("Entity parent ACCENUMB")));
 		Integer childId = accenumbToId.get(getCellValue(r, columnNameToIndex, McpdField.ACCENUMB.name()));
 
 		GerminatebaseRecord parent = germinatebaseRecords.get(parentId);
@@ -802,7 +802,7 @@ public class McpdImporter extends AbstractExcelImporter
 		// COUSIN: conservation and the EURISCO / in-situ descriptors
 		Map<String, String> extra = new LinkedHashMap<>();
 		for (String name : CousinColumns.NAMES)
-			extra.put(name, getCellValue(r, columnNameToIndex, name));
+			extra.put(name, getCellValue(r, columnNameToIndex.get(name)));
 		CousinColumns.write(context, insert.germinatebase.getId(), extra, getCellValue(r, columnNameToIndex, McpdField.STORAGE.name()));
 
 		// COUSIN: an update: when the germplasm was edited
@@ -1127,19 +1127,15 @@ public class McpdImporter extends AbstractExcelImporter
 		germplasm.mcpd.setDuplsite(getCellValue(r, columnNameToIndex, McpdField.DUPLSITE.name()));
 		germplasm.location.setElevation(getCellValueBigDecimal(r, columnNameToIndex, McpdField.ELEVATION.name()));
 		germplasm.mcpd.setElevation(getCellValueBigDecimal(r, columnNameToIndex, McpdField.ELEVATION.name()));
-		String parentName = getCellValue(r, columnNameToIndex, "Entity parent ACCENUMB");
+		String parentName = getCellValue(r, columnNameToIndex.get("Entity parent ACCENUMB"));
 		if (!StringUtils.isEmpty(parentName))
 		{
 			germplasm.germinatebase.setEntityparentId(gidToId.get(parentName));
-
-			Integer entityTypeId = 1;
-			String entityType = getCellValue(r, columnNameToIndex, "Entity type");
-
-			if (!StringUtils.isEmpty(entityType))
-				entityTypeId = entityTypeToId.get(entityType);
-
-			germplasm.germinatebase.setEntitytypeId(entityTypeId);
 		}
+		// COUSIN: the entity type also without a parent. None given: an accession when new, not changed by an update
+		String entityType = getCellValue(r, columnNameToIndex.get("Entity type"));
+		if (!StringUtils.isEmpty(entityType))
+			germplasm.germinatebase.setEntitytypeId(entityTypeToId.get(entityType));
 		germplasm.taxonomy.setGenus(getCellValue(r, columnNameToIndex, McpdField.GENUS.name()));
 		germplasm.mcpd.setGenus(getCellValue(r, columnNameToIndex, McpdField.GENUS.name()));
 		germplasm.location.setGeoreferencingMethod(getCellValue(r, columnNameToIndex, McpdField.GEOREFMETH.name()));
@@ -1160,7 +1156,7 @@ public class McpdImporter extends AbstractExcelImporter
 		germplasm.taxonomy.setSubtaxa(getCellValue(r, columnNameToIndex, McpdField.SUBTAXA.name()));
 		germplasm.mcpd.setSubtaxa(getCellValue(r, columnNameToIndex, McpdField.SUBTAXA.name()));
 
-		if (germplasm.germinatebase.getEntitytypeId() == null) germplasm.germinatebase.setEntitytypeId(1);
+		if (germplasm.germinatebase.getEntitytypeId() == null && !jobDetails.getIsUpdate()) germplasm.germinatebase.setEntitytypeId(1);
 
 		germplasm.location.setLocationtypeId(1);
 
